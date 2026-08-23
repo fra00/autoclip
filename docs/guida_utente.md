@@ -1,6 +1,8 @@
 ﻿# Guida utente — AutoClip
 
-AutoClip genera automaticamente **montaggi video** dai tuoi filmati GoPro / action-cam di viaggio. Analizza i clip con OpenCV (nitidezza, colore, movimento, esposizione, etc.), seleziona i segmenti migliori in base alla durata desiderata, e assembla il montaggio finale con transizioni e musica di sottofondo.
+AutoClip genera **montaggi video** dai filmati GoPro / action-cam. Analizza i clip con OpenCV, sceglie i segmenti migliori per la durata che imposti e li unisce con transizioni e musica di sottofondo.
+
+In-app: pulsante **Aiuto (?)** o tasto **F1**.
 
 ---
 
@@ -8,15 +10,15 @@ AutoClip genera automaticamente **montaggi video** dai tuoi filmati GoPro / acti
 
 1. [Installazione](#1-installazione)
 2. [Primo avvio](#2-primo-avvio)
-3. [Interfaccia — Tab Montaggio singolo](#3-tab-montaggio-singolo)
-4. [Interfaccia — Tab Batch](#4-tab-batch)
-5. [Interfaccia — Tab Esporta social](#5-tab-esporta-social)
+3. [Tab Montaggio singolo](#3-tab-montaggio-singolo)
+4. [Tab Batch](#4-tab-batch)
+5. [Tab Esporta social](#5-tab-esporta-social)
 6. [Importa da GoPro](#6-importa-da-gopro)
-7. [Suffisso `_keep` per file preferiti](#7-suffisso-_keep-per-file-preferiti)
-8. [Accelerazione GPU](#8-accelerazione-gpu)
-9. [Configurazione avanzata (YAML)](#9-configurazione-avanzata)
-10. [CLI — Uso da riga di comando](#10-cli)
-11. [Risoluzione problemi](#11-risoluzione-problemi)
+7. [Suffisso `_keep`](#7-suffisso-_keep)
+8. [GPU](#8-gpu)
+9. [Configurazione YAML](#9-configurazione-yaml)
+10. [CLI](#10-cli)
+11. [Problemi frequenti](#11-problemi-frequenti)
 
 ---
 
@@ -25,321 +27,184 @@ AutoClip genera automaticamente **montaggi video** dai tuoi filmati GoPro / acti
 ### Requisiti
 
 - **Windows** 10/11
-- **Python 3.12** (scaricabile da [python.org](https://www.python.org/downloads/))
-- **FFmpeg** (scaricabile da [ffmpeg.org](https://ffmpeg.org/download.html))
-- NVIDIA GPU (opzionale, per accelerazione NVENC)
+- **Python 3.11+** (consigliato **3.12**; `avvia_ui.bat` lancia `py -3.12`)
+- **FFmpeg** — se manca, `avvia_ui.bat` lo scarica in `ffmpeg\bin`. Altrimenti `C:\ffmpeg\bin` o il PATH
+- GPU NVIDIA (opzionale, NVENC)
 
 ### Passi
 
-1. **Scarica** o clona il progetto in una cartella (es. `C:\AutoClip`)
-2. **Apri un terminale** (PowerShell) nella cartella del progetto
-3. **Crea un ambiente virtuale** (consigliato):
-   ```powershell
-   py -3.12 -m venv .venv
-   .venv\Scripts\Activate
-   ```
-4. **Installa le dipendenze**:
-   ```powershell
-   pip install -r requirements.txt
-   ```
-5. **Verifica FFmpeg**: assicurati che `C:\ffmpeg\bin\ffmpeg.EXE` esista, oppure modifica il percorso in `autoclip/utils/ffmpeg.py`
-6. **Avvia l'interfaccia**:
-   ```powershell
-   py -3.12 -m autoclip.gui
-   ```
+```powershell
+git clone https://github.com/fra00/autoclip.git
+cd autoclip
+py -3.12 -m venv .venv
+.venv\Scripts\Activate
+pip install -r requirements.txt
+python -m autoclip.gui
+```
 
-### Avvio rapido (senza interfaccia)
+In alternativa: **`avvia_ui.bat`** (FFmpeg automatico + GUI).
+
+Senza interfaccia:
 
 ```powershell
-py -3.12 -m autoclip make -i cartella_clip -o output/montaggio.mp4 -d 60
+python -m autoclip make -i cartella_clip -o output/montaggio.mp4 -d 60
 ```
 
 ---
 
 ## 2. Primo avvio
 
-All'avvio dell'interfaccia si aprono tre tab:
+Tre tab:
 
-- **Montaggio singolo** — crea un montaggio da una o più cartelle/clip
-- **Batch** — elabora tutte le sottocartelle in sequenza, producendo un montaggio per ciascuna
-- **Esporta social** — converte un video per social (H.264 1080p) con opzione formato verticale 9:16
+- **Montaggio singolo** — un montaggio da una cartella (o file selezionati)
+- **Batch (multi-cartella)** — un montaggio per sottocartella, o split per minuti di sorgente
+- **Esporta social** — 16:9 / 9:16 / 1:1 da un video già pronto
 
-L'interfaccia ricorda le impostazioni dell'ultima sessione (cartelle, musica, preferenze).
+L’UI ricorda cartelle, musica, volume, blur e preferenze.
+
+Toolbar: **Aiuto (?)** (F1) e **Importa** (GoPro USB o Wi-Fi).
 
 ---
 
 ## 3. Tab Montaggio singolo
 
-Crea un montaggio partendo da una o più cartelle di clip.
+### 3.1 Input
 
-### 3.1 Selezione input
+- **Sfoglia** la cartella dei clip
+- Lista con nome, dimensione, durata; durata totale in fondo
+- **Seleziona tutti** / **Deseleziona tutti**; Ctrl+click per un sottoinsieme
+- Se non selezioni file, usa tutti i video della cartella
 
-- **Input**: clicca "Sfoglia" o scrivi il percorso di una cartella con video
-- Puoi selezionare anche **cartelle multiple** o file specifici
-- La lista mostra:
-  - Nome file
-  - Dimensione in MB
-  - Durata (mm:ss)
-  - **Durata totale selezionata** in fondo
+### 3.2 Impostazioni
 
-### 3.2 Opzioni montaggio
-
-| Opzione | Descrizione |
+| Controllo | Cosa fa |
 |---|---|
-| **Durata target** | Quanto deve durare il montaggio finale (secondi) |
-| **Risoluzione** | `1920x1080`, `2560x1440`, `3840x2160`, `1280x720` o `originale` |
-| **Transizione** | `Cut` (taglio netto) o `Crossfade` (dissolvenza incrociata, 0.5s) |
-| **Ordinamento** | `Nome file` (cronologico), `Data file`, `Punteggio` (migliori prima) |
-| **Worker** | Numero di thread paralleli (`Auto` = fino a 4) |
-| **GPU** | Abilita accelerazione NVENC (se hai GPU NVIDIA) |
-| **Favorisci pezzi con altre moto** | Opzionale, spento di default: bonus empirico (non YOLO) per scene con altro traffico |
-| **Oscura targhe** | Opzionale: cartella di `bike-plate-blur` + casella per attivare |
-| **Musica** | Seleziona cartella musica, scegli un brano e regola il **volume** (0–100%, default 30%). L'audio originale dei clip resta muto |
+| **Durata** | Durata target del montaggio (secondi) |
+| **Risoluzione** | `1920x1080`, `2560x1440`, `3840x2160`, `1280x720`, `originale` |
+| **Transizione** | **Cut** (`cut`) o **Crossfade** (`crossfade`, 0,5 s) |
+| **Ordine** | Nome file, data file, punteggio |
+| **Worker** | Thread paralleli (`Auto` = 0) |
+| **Accelerazione GPU (NVENC)** | Encoder NVIDIA |
+| **Favorisci pezzi con altre moto** | Bonus empirico `traffic_hint` (spento di default, non è YOLO) |
+| **Oscura targhe** | Cartella di `bike-plate-blur` + spunta per attivare |
+| **Musica** | Cartella + brano + **Volume** (0–100%, default 30%). Audio originale dei clip muto |
+| **Nome output** | File in `output/` (vuoto = nome automatico) |
 
-### 3.3 Come funziona la selezione
+Pulsanti: **Genera montaggio** / **Ferma**.
 
-1. **Analisi**: ogni clip viene analizzato a 2 fps, estraendo 7 metriche:
+### 3.3 Scoring
 
-   | Metrica | Peso | Cosa valuta |
-   |---|---|---|
-   | Nitidezza (sharpness) | 15% | Messa a fuoco, dettaglio |
-   | Vivacità colore (colorfulness) | 25% | Saturazione, varietà cromatica |
-   | Stabilità (stability) | 5% | Assenza di vibrazioni |
-   | Esposizione (exposure) | 10% | Luminosità corretta |
-   | Movimento interessante (motion_interest) | 25% | Scena dinamica (curva, sorpasso) |
-   | Variazione temporale (temporal_variation) | 20% | Cambiamenti nella scena |
-   | Traffico empirico (traffic_hint) | +10% se attivo | Opzionale in UI: oggetti che si muovono *diverso* dalla camera + colori non-paesaggio. Non è un detector. |
+Analisi a 2 fps. Pesi di default:
 
-   Scene statiche (parcheggio, camera ferma) vengono penalizzate (motion_interest + temporal_variation = 45%). Spunta **Favorisci pezzi con altre moto** in Impostazioni per il bonus `traffic_hint`; se è spento lo scoring è solo le 6 metriche.
+| Metrica | Peso | Ruolo |
+|---|---|---|
+| Nitidezza (`sharpness`) | 15% | Fuoco e dettaglio |
+| Colore (`colorfulness`) | 25% | Saturazione / varietà |
+| Stabilità (`stability`) | 5% | Poco rumore da vibrazione |
+| Esposizione (`exposure`) | 10% | Luminosità |
+| Movimento (`motion_interest`) | 25% | Scena dinamica |
+| Variazione temporale (`temporal_variation`) | 20% | Cambi in inquadratura |
+| Traffico (`traffic_hint`) | +10% se attivo | Flusso residuo + colori non-paesaggio |
 
-2. **Selezione**: sceglie i segmenti con punteggio più alto fino a raggiungere la durata target
-3. **Assemblaggio**: estrae i segmenti, oscura le targhe (se attivo), applica transizioni e aggiunge musica
+Scene ferme: `motion_interest` + `temporal_variation` = 45%. File `*_keep.*` → **+0.25**.
 
-### 3.4 Elenco file
+### 3.4 Oscura targhe
 
-- La lista mostra nome, dimensione (MB) e durata (mm:ss) di ogni clip trovato
-- Usa **Ctrl+click** per selezionare più clip, oppure **"Seleziona tutti / Deseleziona tutti"**
-- In fondo alla lista viene mostrata la **durata totale selezionata**
-- I file con suffisso `_keep` ricevono un bonus di punteggio (vedi [§7](#7-suffisso-_keep-per-file-preferiti))
+1. **Sfoglia** la cartella di **bike-plate-blur** (deve contenere `blur_plates.py` e `venv\Scripts\python.exe`)
+2. Lo stato sotto il percorso dice se è pronta
+3. Spunta **Oscura le targhe nel montaggio**
 
-### 3.5 Esecuzione
-
-1. Configura le opzioni
-2. Clicca **"Avvia"**
-3. La barra di progresso e il log mostrano lo stato:
-   ```
-   Lettura metadata 4 clip...
-   Analyzing clips (workers=auto)...
-     [1/4] Analisi completata
-   Selecting segments (target: 300.0s)...
-     Selected 100 segments (300.0s total)
-   Rendering montage...
-     Estrazione 100 segmenti...
-     Assemblaggio con crossfade...
-     Aggiunta musica di sottofondo...
-   Done: output/montage.mp4
-   ```
-4. Al termine, il montaggio viene riprodotto automaticamente nell'anteprima
-5. Puoi fermare l'esecuzione in qualsiasi momento con **"Ferma"**
-6. Se l'esecuzione viene interrotta (es. standby), l'applicazione chiede **"Riprendere monitoraggio?"** al riavvio
-
-### 3.6 Oscura targhe
-
-Sezione **Oscura targhe** (stessa su Montaggio singolo e Batch):
-
-1. **Sfoglia** e seleziona la cartella del progetto `bike-plate-blur` (deve contenere `blur_plates.py` e il `venv`)
-2. Lo stato sotto il percorso indica se la cartella è pronta
-3. Spunta **Oscura le targhe nel montaggio** per attivarlo su questo job
-
-Il percorso resta salvato tra una sessione e l'altra. L'oscuramento avviene dopo i tagli e **prima** dei fade, con una sola chiamata al tool esterno (non modifica i file GoPro originali). Serve il venv di bike-plate-blur, non quello di AutoClip.
+Avviene **dopo i tagli e prima dei fade**, una volta sul concat. Non tocca i file GoPro. Repo separato: non serve il torch di AutoClip.
 
 ---
 
 ## 4. Tab Batch
 
-Elabora più cartelle in sequenza, producendo un montaggio per ciascuna.
+Cartella **radice** con sottocartelle di video. Lista con clip e dimensione; spunta quali elaborare (nessuna spunta = tutte).
 
-### 4.1 Selezione radice
+### Strategie
 
-- Scegli una **cartella radice** che contiene le sottocartelle con i video
-- Esempio: `ClipTest/` → contiene `20250527 Cannakale/`, `20250531 Goreme/`, ...
-- Clicca **"Sfoglia"** o scrivi il percorso
+| UI | Flag CLI | Comportamento |
+|---|---|---|
+| Una cartella = un montaggio | `per_folder` | Un mp4 per sottocartella |
+| Divisione per durata sorgente | `duration_split` | Accumula clip fino a **Min sorgente** (default 30 min), poi nuovo montaggio |
 
-### 4.2 Selezione cartelle (novità)
+**Ricorsivo** cerca anche più in profondità. Risoluzione, transizione, GPU, worker, musica, volume, moto, targhe: come il tab singolo.
 
-- Dopo aver scelto la radice, viene mostrata la **lista delle sottocartelle trovate** con numero di clip e dimensione
-- **Spunta le cartelle** che vuoi elaborare (usa Ctrl+click per selezionare/deselezionare multipli)
-- **Se non spunti nessuna**, vengono elaborate tutte
-- Comodo per saltare cartelle poco interessanti senza spostare file
-
-### 4.3 Strategie di suddivisione
-
-| Strategia | Comportamento |
-|---|---|
-| **Per cartella** (`per_folder`) | Ogni sottocartella produce un montaggio |
-| **Divisione per durata** (`duration_split`) | Accumula clip in ordine fino a raggiungere ~30 minuti di sorgente, poi divide in montaggi multipli |
-
-La divisione per durata è utile quando hai una cartella molto lunga (es. 3 ore di guida) e vuoi più montaggi da 60s invece di uno solo.
-
-### 4.4 Opzioni batch
-
-| Opzione | Descrizione |
-|---|---|
-| **Min. sorgente per batch** | Minuti di video sorgente prima di creare un nuovo montaggio (solo `duration_split`, default 30 min) |
-| **Ricorsivo** | Cerca video anche nelle sottocartelle delle sottocartelle |
-
-Le altre opzioni (risoluzione, transizione, GPU, worker, musica, oscura targhe) sono identiche al tab Montaggio singolo.
-
-### 4.5 Dry run
-
-Prima di lanciare un batch lungo, usa **"Dry run"** per vedere quanti montaggi verranno generati, senza elaborare nulla:
-
-```
-Output previsti:
-  OK Cannakale_montaggio.mp4  (60s, 26 clip)
-  OK Goreme_montaggio.mp4  (60s, 30 clip)
-```
-
-### 4.6 Esecuzione
-
-Clicca **"Esegui batch"**. Ogni montaggio viene processato in sequenza. Il log mostra lo stato di ciascuno.
+**Dry run** elenca gli output senza render. **Esegui batch** li produce in sequenza in `output/`. **Ferma** interrompe.
 
 ---
 
 ## 5. Tab Esporta social
 
-Converte un video finito per la pubblicazione su social (Instagram Reels, YouTube Shorts, TikTok).
+Scegli un video dalla lista (anteprima Play/Pausa).
 
-### 5.1 Selezione
-
-- Scegli un video dalla lista (dalla cartella selezionata)
-- Cliccalo per vederlo in anteprima
-
-### 5.2 Opzioni
-
-| Opzione | Descrizione |
+| Formato | Uscita |
 |---|---|
-| **Formato** | **Orizzontale 16:9** (nativo, 1920×1080) · **Verticale 9:16** (Reels/Shorts, 1080×1920, zoom e crop centrale) · **Quadrato 1:1** (feed, 1080×1080, crop laterale) |
-| **Nome output** | Personalizza il nome file (default: `export.mp4`) |
+| Orizzontale 16:9 | 1920×1080 |
+| Verticale 9:16 (Reels/Shorts) | 1080×1920, crop centrale |
+| Quadrato 1:1 | 1080×1080 |
 
-> Nota sul 9:16: il crop centrale dal 16:9 tiene circa 1/3 del quadro (perdi i 2/3 laterali). Il 1:1 tiene circa il 56% e il 16:9 nativo nulla — scegli in base a quanto conta l'inquadratura.
+H.264 (`libx264`), CRF 28, 30 fps, AAC 192 kb/s, faststart. Cartella **`exported/`**.
 
-### 5.3 Conversione
+**Max per parte (MB)**: se il file supera la soglia, split sui keyframe (senza ricodifica). Vuoto = nessun split.
 
-Specifiche di esportazione:
-
-- Codec: H.264 (libx264)
-- Risoluzione: 1920×1080 (orizzontale), 1080×1920 (verticale) o 1080×1080 (quadrato)
-- Framerate: 30 fps
-- Qualità: CRF 28
-- Audio: AAC 192 kbps
-- Faststart: abilitato (streaming ottimizzato)
-
-Clicca **"Esporta social"**. L'output viene salvato in `autoclip/exported/`.
+Il 9:16 tiene circa 1/3 del quadro 16:9; il 1:1 circa il 56%.
 
 ---
 
 ## 6. Importa da GoPro
 
-Il pulsante **"Importa"** nella toolbar copia i clip dalla GoPro con due modalità: **USB** o **Wi-Fi**.
+Toolbar **Importa** → **Da GoPro — USB** o **Da GoPro — Wi-Fi**.
 
-> **HERO12+:** le GoPro recenti (HERO12 e successive) si collegano via USB solo in **MTP**, non come unità disco. AutoClip le supporta nativamente in **6.2** (copia veloce via API MTP). Un **lettore di schede SD** resta il metodo più rapido (il PC vede la scheda come unità disco).
+**HERO12+ in USB** usano MTP, non un disco. Un lettore SD è più veloce (unità normale).
 
-### 6.1 Import Wi-Fi
+### Wi-Fi
 
-1. Scollega il cavo USB
-2. Sulla GoPro: accendi la fotocamera e attiva il **Wi-Fi** (menu Connections / tasto Wi-Fi)
-3. Sul PC: connettiti alla rete della GoPro (nome **GPxxxxx**, password sullo schermo della fotocamera)
-4. In AutoClip: **"Importa" → "Da GoPro — Wi-Fi"**
-5. Clicca **"Cerca GoPro (Wi-Fi)"** — appare la lista dei clip con dimensione
-6. **Seleziona** i clip (Ctrl+click), poi **"Avvia import"**
+1. Niente cavo USB; Wi-Fi sulla camera; PC sulla rete **GPxxxxx**
+2. **Cerca GoPro (Wi-Fi)** → seleziona clip → **Avvia import**
+3. Circa 5–10 MB/s; niente anteprima fluida in Wi-Fi
 
-Velocità indicativa: 5-10 MB/s (un clip da 5GB: 10-15 min). L'anteprima video non è disponibile in modalità Wi-Fi.
+### USB / lettore SD
 
-### 6.2 Import USB (MTP e lettore SD)
+1. Cavo (camera accesa) o scheda nel lettore
+2. Destinazione → **Cerca GoPro (USB)** (disco poi MTP)
+3. Opzione **Raggruppa per giorno**; Ctrl+click; anteprima (MTP: scarico temporaneo)
+4. **Avvia import** → cartella `GOPRO_YYYYMMDD_HHMM`
+5. **Apri in Montaggio singolo** oppure **Apri in Batch** se raggruppato per giorno
 
-1. Collega la GoPro via USB (accendi la fotocamera) **oppure** inserisci la **scheda SD** in un lettore
-2. Clicca **"Importa" → "Da GoPro — USB"** nella toolbar
-3. Scegli la **cartella di destinazione** (default: l'ultima usata)
-4. Clicca **"Cerca GoPro (USB)"**: l'app cerca prima le unità disco (lettore SD / GoPro in modalità MSC), poi i dispositivi **MTP** (HERO12+); mostra tutti i clip con dimensione
-5. Spunta **"Raggruppa per giorno"** se vuoi clip organizzati in sottocartelle per data di registrazione (la lista mostra un'intestazione per giorno con numero di clip e GB)
-6. **Seleziona** i clip da importare (Ctrl+click per più file); clicca un clip per **vederlo in anteprima** (da unità disco è immediato; via MTP il clip viene prima scaricato in una cartella temporanea, con percentuale — poi la riproduzione usa la copia in cache)
-7. Clicca **"Avvia import"**: i file vengono copiati in una sottocartella `GOPRO_YYYYMMDD_HHMM` (data/ora dell'import) — con raggruppamento attivo, dentro c'è una sottocartella per giorno — con barra di progresso e velocità
-8. A fine copia, **"Apri in Montaggio singolo"** carica direttamente la cartella importata; con raggruppamento attivo il pulsante diventa **"Apri in Batch"** (montaggio per ogni giorno)
-
-### 6.3 Dettagli
-
-- I file **non vengono modificati**: conservano data di registrazione e metadati originali (l'ordinamento per data di registrazione continua a funzionare)
-- Se un file esiste già nella destinazione viene **saltato** (spunta "Sovrascrivi" per sostituirlo)
-- **Annulla** interrompe la copia (in Wi-Fi: al termine del download corrente; via MTP il file parziale viene rimosso)
-- La destinazione ricorda l'ultima cartella usata
-- **Nota MTP:** la scansione dei clip sulla GoPro può richiedere ~1 minuto (la fotocamera impiega a elencare i file); la copia è poi veloce (~20-30 MB/s)
+I file non vengono modificati. Già presenti: skip, oppure **Sovrascrivi**. **Annulla** ferma (MTP: toglie il parziale).
 
 ---
 
-## 7. Suffisso `_keep` per file preferiti
-
-Se un clip è interessante ma ha qualità tecnica bassa (es. girato in interni, scarsa illuminazione), puoi **forzarne l'inclusione** aggiungendo il suffisso `_keep` al nome del file:
+## 7. Suffisso `_keep`
 
 ```
-GX010198.MP4        → valutato normalmente
-GX010198_keep.MP4   → riceve +0.25 di bonus al punteggio
+GX010198.MP4   →   GX010198_keep.MP4
 ```
 
-### Come usarlo
-
-1. Vai nella cartella del clip
-2. Rinomina il file aggiungendo `_keep` prima dell'estensione
-3. Avvia il montaggio — il programma rileverà automaticamente il suffisso
-
-Puoi configurare suffissi e bonus in `config.default.yaml`:
-
-```yaml
-scoring:
-  preferred_suffixes:
-    _keep: 0.25
-    _star: 0.30     # esempio: bonus più alto
-```
+Bonus **+0.25** (`scoring.preferred_suffixes` in YAML).
 
 ---
 
-## 8. Accelerazione GPU
+## 8. GPU
 
-### Requisiti
-
-- GPU NVIDIA con NVENC (GTX 900 o superiore)
-- Driver NVIDIA ≥ 596.49 (verifica con `nvidia-smi`)
-- Spunta **"Accelerazione GPU (NVENC)"** nell'interfaccia
-
-### Differenze CPU vs GPU
-
-| Aspetto | CPU (libx264) | GPU (NVENC) |
-|---|---|---|
-| Velocità di codifica | 1-2x | 5-10x |
-| Qualità a parità di bitrate | Migliore | Leggermente inferiore |
-| B-frame | Disabilitati (`bframes=0`) | Disabilitati (`-bf 0`) |
-| Consumo CPU | Alto | Basso |
-
-**Nota**: la GPU con `-bf 0` produce output identico alla CPU in termini di PTS/timestamp, senza tremolii ai boundary dei segmenti.
+Spunta **Accelerazione GPU (NVENC)** oppure `--gpu`. Serve NVIDIA con NVENC e driver aggiornati (`nvidia-smi`). Encoder `h264_nvenc`. Senza GPU: `libx264`.
 
 ---
 
-## 9. Configurazione avanzata
+## 9. Configurazione YAML
 
-Il file `config.default.yaml` permette di personalizzare ogni aspetto.
-
-### Esempio completo
+File: `config.default.yaml` (override: `-c` e flag CLI).
 
 ```yaml
 duration: 120
 output: montage.mp4
-resolution: 1920x1080
-fps: 30
-transition: crossfade
+resolution: null          # oppure "1920x1080"
+transition: cut           # cut | crossfade
 transition_duration: 0.5
-sort_order: filename
+sort_order: filename      # filename | filedate | score
 gpu: false
-workers: 0
 
 analysis:
   scene_detector: adaptive
@@ -373,145 +238,78 @@ audio:
   target_loudness: -14
 
 batch:
-  enabled: false
-  strategy: per_folder
-  max_duration_per_output: 600
+  strategy: per_folder    # per_folder | duration_split
   min_source_minutes: 30.0
-  keep_folder_structure: true
-  output_suffix: montaggio
   dry_run: false
   recursive: false
+
+blur:
+  enabled: false
+  tool_dir: null          # cartella bike-plate-blur
 ```
 
-### Parametri principali
-
-| Parametro | Default | Note |
+| Chiave | Default | Note |
 |---|---|---|
-| `duration` | 120 | Durata target del montaggio in secondi |
-| `resolution` | null | `null` = risoluzione originale, o "1920x1080" |
-| `transition` | cut | "cut" o "crossfade" |
-| `transition_duration` | 0.5 | Durata della dissolvenza (solo crossfade) |
-| `scoring.weights.*` | vedi sopra | Pesi per le metriche di qualità |
-| `scoring.min_score` | 0.3 | Soglia minima: segmenti sotto vengono ignorati |
-| `segment.min_duration` | 2.0 | Durata minima di ogni segmento selezionato |
-| `segment.max_duration` | 15.0 | Durata massima di ogni segmento |
-| `audio.music_volume` | 0.3 | Volume della musica rispetto all'originale (0.0-1.0) |
-| `audio.normalize` | true | Normalizzazione loudness a -14 LUFS |
-| `batch.min_source_minutes` | 30.0 | Minuti di sorgente prima di dividere in batch multipli |
-| `blur.enabled` | false | Oscura le targhe con bike-plate-blur |
-| `blur.tool_dir` | null | Cartella di bike-plate-blur (`blur_plates.py` + venv) |
+| `duration` | 120 | Secondi di montaggio |
+| `transition` | cut | `cut` o `crossfade` |
+| `audio.music_volume` | 0.3 | 0.0–1.0 |
+| `scoring.min_score` | 0.3 | Sotto soglia = scartato |
+| `blur.tool_dir` | null | Cartella con `blur_plates.py` + venv |
 
 ---
 
 ## 10. CLI
 
-Tutte le funzionalità sono disponibili anche da riga di comando.
-
-### Montaggio singolo
-
 ```powershell
-# Montaggio base
-py -3.12 -m autoclip make -i cartella_clip -o output/montaggio.mp4 -d 60
+python -m autoclip make -i cartella_clip -o output/montaggio.mp4 -d 60
 
-# Con musica, volume e crossfade
-py -3.12 -m autoclip make -i cartella_clip -o output/montaggio.mp4 -d 60 `
-    --transition crossfade --music sottofondo.mp3 --music-volume 30
+python -m autoclip make -i cartella_clip -o output/montaggio.mp4 -d 60 `
+  --transition crossfade --music sottofondo.mp3 --music-volume 30
 
-# Con GPU e risoluzione 4K
-py -3.12 -m autoclip make -i cartella_clip -o output/ultra.mp4 -d 120 `
-    --resolution 3840x2160 --gpu
+python -m autoclip make -i cartella_clip -o output/ultra.mp4 -d 120 `
+  --resolution 3840x2160 --gpu
 
-# Oscura targhe (cartella di bike-plate-blur)
-py -3.12 -m autoclip make -i cartella_clip -o output/montaggio.mp4 -d 60 `
-    --blur --blur-dir C:\OpenCode\bike-plate-blur
+python -m autoclip make -i cartella_clip -o output/montaggio.mp4 -d 60 `
+  --blur --blur-dir C:\OpenCode\bike-plate-blur
 
-# Bonus empirico per pezzi con altre moto
-py -3.12 -m autoclip make -i cartella_clip -o output/montaggio.mp4 -d 60 `
-    --traffic-hint
+python -m autoclip make -i cartella_clip -o output/montaggio.mp4 -d 60 `
+  --traffic-hint
 
-# Multipli input
-py -3.12 -m autoclip make -i clip1.MP4 -i clip2.MP4 -o output/zoom.mp4 -d 30
+python -m autoclip batch -i CartellaRadice -o output/montaggi/ -d 180
+python -m autoclip batch -i CartellaRadice -d 60 --strategy duration_split
+python -m autoclip batch -i CartellaRadice --dry-run -d 60 --strategy per_folder
+python -m autoclip batch -i CartellaRadice -d 120 --recursive
 
-# Usando file di config personalizzato
-py -3.12 -m autoclip make -i cartella -o montaggio.mp4 -d 60 -c mio_config.yaml
+python -m autoclip analyze -i cartella_clip
+python -m autoclip assemble -t timeline.json
 ```
 
-### Batch
+`--music-volume` accetta `0.0–1.0` oppure percentuale (`30` = 30%).
 
-```powershell
-# Base
-py -3.12 -m autoclip batch -i CartellaRadice -o output/montaggi/ -d 180
-
-# Cartelle specifiche (invece di tutte)
-py -3.12 -m autoclip batch -i "CartellaRadice\Goreme" -i "CartellaRadice\Cappadocia" -d 120
-
-# Divisione per durata
-py -3.12 -m autoclip batch -i CartellaRadice -d 60 --strategy duration_split
-
-# Solo preview senza eseguire
-py -3.12 -m autoclip batch -i CartellaRadice --dry-run -d 60
-
-# Ricorsivo
-py -3.12 -m autoclip batch -i CartellaRadice -d 120 --recursive
-```
-
-### Altri comandi
-
-```powershell
-# Analisi e punteggi
-py -3.12 -m autoclip analyze -i cartella_clip
-
-# Assemblare da timeline salvata
-py -3.12 -m autoclip assemble -t output/montaggio_20260101_120000.timeline.json
-```
+Altri flag: `--sort-order filename|filedate|score`, `--workers N`, `--gpu/--no-gpu`, `-c config.default.yaml`.
 
 ---
 
-## 11. Risoluzione problemi
+## 11. Problemi frequenti
 
-### L'output è tremolante / ha micro-stut
+**FFmpeg non trovato**  
+Usa `avvia_ui.bat` (popola `ffmpeg\bin`) oppure installa FFmpeg in `C:\ffmpeg\bin`. AutoClip prova anche il PATH.
 
-**Causa**: GPU NVENC con B-frame abilitati (solo versioni precedenti).
-**Soluzione**: usa l'ultima versione — il `-bf 0` disabilita i B-frame. Se usi CPU, non si presenta.
+**Oscura targhe: manca `blur_plates.py` / venv**  
+Seleziona la root di bike-plate-blur (`blur_plates.py` + `venv\Scripts\python.exe`).
 
-### Errore "Unrecognized option 'vsync'"
+**Un clip non entra nel montaggio**  
+Punteggio sotto `min_score`, formato non supportato (`.mp4` `.mov` `.avi` `.mkv` `.mts` `.m2ts` `.mpg` `.mpeg`), o clip più corto di 2 s. Forza con `_keep`.
 
-**Causa**: versione di FFmpeg recente (≥ N-125752) che ha rimosso `-vsync`.
-**Soluzione**: aggiorna AutoClip all'ultima versione che usa `-fps_mode cfr`.
+**Output a scatti**  
+Aggiorna AutoClip; NVENC è configurato senza B-frame problematici.
 
-### FFmpeg non trovato
+**Analisi lenta**  
+`--gpu` accelera solo l’encode, non l’analisi OpenCV. Meno worker se finisce la RAM (4K HEVC).
 
-**Causa**: il percorso `C:\ffmpeg\bin\ffmpeg.EXE` non esiste.
-**Soluzione**: modifica `autoclip/utils/ffmpeg.py` col percorso corretto di ffmpeg e ffprobe.
-
-### Segmento scartato (video che non vedo nel montaggio)
-
-**Possibili cause**:
-- Punteggio troppo basso: verifica con `analyze` le metriche
-- File non supportato: estensioni valide: .mp4, .mov, .avi, .mkv, .mts, .m2ts
-- Clip troppo corto: durata minima 2 secondi
-
-**Soluzione**: rinomina il file con `_keep` per forzare l'inclusione.
-
-### Oscura targhe: "Manca blur_plates.py" / "Manca il venv"
-
-**Causa**: la cartella scelta non è la root di bike-plate-blur, oppure il venv non è stato creato.
-**Soluzione**: seleziona la cartella che contiene `blur_plates.py` e `venv\Scripts\python.exe` (dopo `python -m venv venv` e `pip install` in quel repo).
-
-### L'analisi dura troppo
-
-- Usa GPU (`--gpu`) per velocizzare la codifica
-- Riduci il numero di worker (ma aumenta il tempo)
-- Clip più corti vengono analizzati più velocemente
-
-### Errore di memoria
-
-Clip 4K H.265 10-bit consumano molta RAM. Se vedi errori di memoria:
-- Riduci il numero di worker a 1
-- Usa clip più corti o riduci la risoluzione di analisi
-- Chiudi altri programmi pesanti
+**Memoria**  
+`Worker` = 1, chiudi altri programmi.
 
 ---
 
-*AutoClip — Automatic Video Montage Generator*
-*Documentazione generata il 30/07/2026*
+*AutoClip — montaggi automatici da action-cam*

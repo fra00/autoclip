@@ -1,38 +1,35 @@
 # Pacchetto `autoclip`
 
-Il cuore dell'applicazione. Ogni sottopacchetto copre una fase della pipeline.
-
 ```
 pipeline: ingest → analyze → select → segment → assemble
 ```
 
-## Moduli principali
+## Moduli
 
 | Modulo | Ruolo |
 |---|---|
-| `cli.py` | CLI Click: comandi `make`, `analyze`, `assemble`, `batch` |
-| `gui.py` | Interfaccia desktop PyQt6 (Montaggio singolo, Batch, Esporta social, guida integrata) |
-| `pipeline.py` | Orchestratore della pipeline completa per una cartella |
-| `pipeline_batch.py` | Orchestratore batch: itera le sottocartelle e lancia la pipeline per ognuna |
-| `config.py` | Modello di configurazione Pydantic v2 + caricatore YAML (con BatchConfig) |
-| `models.py` | Modelli dati: `Timeline`, `SourceClip`, `Segment`, `Montage`, `BatchJob`, `BatchReport` |
-| `utils/ffmpeg.py` | Risoluzione del percorso di ffmpeg/ffprobe (cartella bundled, PATH, path comuni) + helper di esecuzione |
+| `cli.py` | Click: `make`, `analyze`, `assemble`, `batch` |
+| `gui.py` | PyQt6: Montaggio singolo, Batch, Esporta social, F1, import GoPro |
+| `pipeline.py` | Pipeline su una cartella |
+| `pipeline_batch.py` | Itera sottocartelle / split e lancia la pipeline |
+| `config.py` | Pydantic v2 + YAML (`config.default.yaml`) |
+| `models.py` | `Timeline`, `SourceClip`, `Segment`, `Montage`, `BatchJob`, `BatchReport` |
+| `utils/ffmpeg.py` | Path ffmpeg/ffprobe (bundled, PATH, `C:\ffmpeg\bin`) |
 
 ## Sottopacchetti
 
 | Cartella | Contenuto |
 |---|---|
-| `ingest/` | Estrazione metadati via ffprobe (`reader.py`) |
-| `analyze/` | Estrazione frame via pipe ffmpeg (`analyzer.py`), 5 metriche OpenCV (`quality.py`), punteggio pesato normalizzato (`scorer.py`), rilevamento scene con timeout fallback (`scenes.py`) |
-| `select/` | Strategie di selezione top-n e coverage + riordino cronologico (`strategy.py`) |
-| `segment/` | Estrazione segmenti via ffmpeg (`cutter.py`) — parametri NVENC senza B-frame per evitare stutter |
-| `assemble/` | Render finale: concat/xfade + overlay audio (`renderer.py`); blur targhe via subprocess (`blur.py`) |
-| `batch/` | Scansione cartelle (`discovery.py`) e logica smart split in base alla densità dei clip (`splitter.py`) |
+| `ingest/` | Metadati ffprobe (`reader.py`), import GoPro (`gopro_mtp.py`) |
+| `analyze/` | Frame (`analyzer.py`), 6+1 metriche (`quality.py`), punteggio (`scorer.py`), scene (`scenes.py`) |
+| `select/` | Top-n / coverage + ordine (`strategy.py`) |
+| `segment/` | Tagli ffmpeg (`cutter.py`) |
+| `assemble/` | Concat/xfade + musica (`renderer.py`); blur targhe (`blur.py`) |
+| `batch/` | Cartelle (`discovery.py`), `per_folder` / `duration_split` (`splitter.py`) |
 
 ## Convenzioni
 
-- Pydantic v2: `model_dump()` (non `.dict()`)
-- Tutte le chiamate ffmpeg/ffprobe passano da `autoclip.utils.ffmpeg`
-- Pesatura scoring: colorfulness 0.25, motion_interest 0.25, temporal_variation 0.20, sharpness 0.15, exposure 0.10, stability 0.05
-  (opzionale: traffic_hint +0.10 se attivato in UI / `--traffic-hint`)
-- Esecuzione CLI come subprocess dalla GUI: vedi `_cli_cmd()` in `gui.py` (gestisce anche la modalità frozen/PyInstaller)
+- Pydantic v2: `model_dump()`
+- ffmpeg/ffprobe solo tramite `autoclip.utils.ffmpeg`
+- Pesi: colorfulness 0.25, motion_interest 0.25, temporal_variation 0.20, sharpness 0.15, exposure 0.10, stability 0.05; `traffic_hint` +0.10 se `--traffic-hint` / checkbox UI
+- GUI lancia la CLI come subprocess: `python -m autoclip make|batch`
