@@ -1,0 +1,57 @@
+# AutoClip default configuration
+duration: 120          # target montage duration in seconds
+output: montage.mp4    # output file path
+resolution: null       # null = same as input, or "1920x1080", "3840x2160"
+fps: null              # null = same as input
+transition: cut        # "cut" or "crossfade"
+transition_duration: 0.5  # seconds (crossfade only)
+
+analysis:
+  scene_detector: adaptive
+  scene_threshold: 27.0
+  window_duration: 3.0     # analysis window size in seconds
+  window_overlap: 0.5      # overlap between windows
+
+scoring:
+  weights:
+    sharpness: 0.15
+    colorfulness: 0.25
+    stability: 0.05
+    exposure: 0.10
+    motion_interest: 0.25
+    temporal_variation: 0.20
+    traffic_hint: 0.10   # bonus if use_traffic_hint is true (other-bike proxy)
+  min_score: 0.3   # segments below this are discarded
+  preferred_suffixes:
+    _keep: 0.25     # add `_keep` to filename stem to boost segment scores
+  use_traffic_hint: false  # UI / --traffic-hint: favour residual road motion + accent colour
+
+segment:
+  min_duration: 2.0   # minimum segment duration in seconds
+  max_duration: 15.0  # maximum segment duration in seconds
+
+audio:
+  mute_original: true
+  background_music: null   # path to music file, null = no music
+  music_volume: 0.3        # relative volume 0.0-1.0
+  normalize: true
+  target_loudness: -14     # LUFS
+
+batch:
+  enabled: false
+  strategy: per_folder        # per_folder | duration_split
+  max_duration_per_output: 600
+  min_source_minutes: 30.0
+  keep_folder_structure: true
+  output_suffix: montaggio
+  dry_run: false
+  recursive: false
+
+blur:
+  enabled: false
+  tool_dir: null          # cartella di bike-plate-blur (contenente blur_plates.py)
+  extra_args: []          # flag extra per blur_plates.py (es. --vehicles motorbike)
+
+gpu: false             # use GPU acceleration (h264_nvenc) if available
+sort_order: filename   # "filename", "filedate", or "score"
+output_format: mp4

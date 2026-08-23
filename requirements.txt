@@ -1,0 +1,10 @@
+click>=8.0
+pydantic>=2.0
+pyyaml>=6.0
+rich>=13.0
+scenedetect>=0.7
+opencv-python>=4.8
+numpy>=1.24
+tqdm>=4.65
+PyQt6>=6.5
+comtypes>=1.4.10

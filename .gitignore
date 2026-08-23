@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.venv/
+venv/
+
+# Test / coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Dati utente e media (grandi, non versionare)
+ClipTest/
+test_data/
+audio/
+output/
+exported/
+GoProOut/
+
+# Stato locale app
+.autoclip_state.json
+
+# FFmpeg bundled (300 MB — scaricato automaticamente da avvia_ui.bat)
+ffmpeg/
+
+# PyInstaller
+build/
+dist/
+*.spec
